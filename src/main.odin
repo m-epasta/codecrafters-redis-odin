@@ -1,11 +1,9 @@
 package odis
 
-import "./"
-
 main :: proc() {
-	listener := listen()
-	for {
-		client := accept(listener)
-		conn(&client)
+	when ODIN_OS != .Linux {
+		panic("Odis will works only on linux (atleast for now)")
 	}
+
+	run(listen())
 }
