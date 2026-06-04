@@ -1,9 +1,11 @@
-package main
+package odis
 
 import "core:bytes"
 import "core:fmt"
 import "core:net"
 import "core:strings"
+
+import "./"
 
 main :: proc() {
 	listen_socket, listen_err := net.listen_tcp(
@@ -12,8 +14,10 @@ main :: proc() {
 	if listen_err != nil {
 		fmt.panicf("%s", listen_err)
 	}
-	client_socket, client_endpoint, accept_err := net.accept_tcp(listen_socket)
+	client_socket, _, accept_err := net.accept_tcp(listen_socket)
 	if accept_err != nil {
 		fmt.panicf("%s", accept_err)
 	}
+
+	ret, err := cmd(&client_socket)
 }
