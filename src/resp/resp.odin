@@ -1,0 +1,95 @@
+package resp
+
+import "core:bytes"
+import "core:strconv"
+
+ValueType :: enum {
+	simple_string,
+	simple_error,
+	integer,
+	bulk_string,
+	null_bulk_string,
+	array,
+	boolean,
+}
+
+Value :: struct {
+	typ:   ValueType,
+	str:   string,
+	num:   i64,
+	flag:  bool,
+	items: [dynamic]Value,
+}
+
+parse :: proc(data: []u8) -> (Value, int) {
+	if len(data) == 0 {
+		return Value{}, 0
+	}
+
+	switch data[0] {
+	case '+':
+		crlf := bytes.index(data, []u8{'\r', '\n'})
+		if crlf < 0 {return Value{}, 0}
+		return Value{typ = .simple_string, str = string(data[1:crlf])}, crlf + 2
+
+	case '-':
+		crlf := bytes.index(data, []u8{'\r', '\n'})
+		if crlf < 0 {return Value{}, 0}
+		return Value{typ = .simple_error, str = string(data[1:crlf])}, crlf + 2
+
+	case ':':
+		crlf := bytes.index(data, []u8{'\r', '\n'})
+		if crlf < 0 {return Value{}, 0}
+		num, _ := strconv.parse_i64(string(data[1:crlf]))
+		return Value{typ = .integer, num = num}, crlf + 2
+
+	case '$':
+		crlf := bytes.index(data[1:], []u8{'\r', '\n'})
+		if crlf < 0 {return Value{}, 0}
+		length, ok := strconv.parse_i64(string(data[1:1 + crlf]))
+		if !ok {return Value{}, 0}
+		if length == -1 {
+			return Value{typ = .null_bulk_string}, 1 + crlf + 2
+		}
+		str_start := 1 + crlf + 2
+		return Value {
+				typ = .bulk_string,
+				str = string(data[str_start:str_start + cast(int)length]),
+			},
+			str_start + cast(int)length + 2
+
+	case '*':
+		crlf := bytes.index(data[1:], []u8{'\r', '\n'})
+		if crlf < 0 {return Value{}, 0}
+		count, ok := strconv.parse_i64(string(data[1:1 + crlf]))
+		if !ok {return Value{}, 0}
+		items := make([dynamic]Value)
+		offset := 1 + crlf + 2
+		for _ in 0 ..< cast(int)count {
+			item, consumed := parse(data[offset:])
+			append(&items, item)
+			offset += consumed
+		}
+		return Value{typ = .array, items = items}, offset
+
+	case '#':
+		if len(data) < 3 {return Value{}, 0}
+		return Value{typ = .boolean, flag = data[1] == 't'}, 3
+	}
+
+	return Value{}, 0
+}
+
+
+Bulk :: proc(data: string) -> []u8 {
+	buf := make([dynamic]u8)
+	bdata := transmute([]u8)data
+	length := len(bdata)
+	append(&buf, '$')
+	len_buf: [32]u8
+	append(&buf, strconv.write_int(len_buf[:], i64(length), 10))
+	append(&buf, "\r\n")
+	append(&buf, ..bdata)
+	append(&buf, "\r\n")
+	return buf[:]
+}
