@@ -107,3 +107,64 @@ Ok :: proc() -> []u8 {
 	ok := "+OK\r\n"
 	return transmute([]u8)ok
 }
+
+Error :: proc(msg: string) -> []u8 {
+	buf := make([dynamic]u8)
+	append(&buf, "-ERR ")
+	append(&buf, msg)
+	append(&buf, "\r\n")
+
+	return buf[:]
+}
+
+Array :: proc(v: [dynamic]string, start: string, end: string) -> []u8 {
+	istart: int
+	iend: int
+	ok: bool
+	istart, ok = strconv.parse_int(start)
+	if !ok {
+		for val, i in v {
+			if val == start {
+				istart = i
+				break
+			}
+		}
+	}
+	iend, ok = strconv.parse_int(end)
+	if !ok {
+		for val, i in v {
+			if val == end {
+				iend = i
+				break
+			}
+		}
+	}
+
+	list_length := len(v)
+	if istart >= list_length || istart > iend {
+		return ArrayEmpty()
+	}
+
+	if iend >= list_length {
+		iend = list_length - 1
+	}
+
+	slice_array := v[istart:iend + 1]
+	length := len(slice_array)
+
+	buf := make([dynamic]u8)
+	append(&buf, "*")
+	len_buf: [32]u8
+	append(&buf, strconv.write_int(len_buf[:], i64(length), 10))
+	append(&buf, "\r\n")
+	for i := 0; i < length; i += 1 {
+		append(&buf, transmute(string)Bulk(slice_array[i]))
+	}
+
+	return buf[:]
+}
+
+ArrayEmpty :: proc() -> []u8 {
+	arr := "*0\r\n"
+	return transmute([]u8)arr
+}

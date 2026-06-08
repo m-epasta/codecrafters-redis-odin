@@ -13,7 +13,7 @@ handle_command :: proc(client: net.TCP_Socket, data: []u8, store: ^store.Storage
 		net.send_tcp(client, transmute([]u8)response)
 		return
 	}
-	response := "+PONG\r\n"
+	response := "-ERR INTERNAL\r\n"
 	net.send_tcp(client, transmute([]u8)response)
 }
 
@@ -34,6 +34,9 @@ match_cmd :: proc(store: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 
 	case "rpush":
 		return cmd.rpush(store, parsed)
+
+	case "lrange":
+		return cmd.lrange(store, parsed)
 
 	case:
 		fmt.eprintf("Unkown command: %s\n", command)

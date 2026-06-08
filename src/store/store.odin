@@ -2,7 +2,10 @@ package store
 
 import "core:time"
 
-StoreValue :: union { string, [dynamic]string }
+StoreValue :: union {
+	string,
+	[dynamic]string,
+}
 
 // Radix KV storage
 Storage :: struct {
@@ -112,13 +115,13 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 	return false
 }
 
-get :: proc(root: ^RadixTrie, key: string) -> (StoreValue, bool) {
+get :: proc(root: ^RadixTrie, key: string) -> Maybe(StoreValue) {
 	curr := root
 	pos := 0
 	for pos < len(key) {
 		item, ok := curr.children[key[pos]]
 		if !ok {
-			return "", false
+			return nil
 		}
 		prefix := item.prefix
 		if pos + len(prefix) <= len(key) && key[pos:pos + len(prefix)] == prefix {
@@ -135,18 +138,18 @@ get :: proc(root: ^RadixTrie, key: string) -> (StoreValue, bool) {
 							item.val = ""
 							item.expiry = 0
 						}
-						return "", false
+						return nil
 					}
 				}
-				return item.val, true
+				return item.val
 			}
 			curr = item.subptr
 			pos += len(prefix)
 		} else {
-			return "", false
+			return nil
 		}
 	}
-	return "", false
+	return nil
 }
 
 delete_expired :: proc(s: ^Storage) {

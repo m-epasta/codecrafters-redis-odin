@@ -9,15 +9,15 @@ rpush :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 		return nil
 	}
 
-	key := parsed.items[1].str
+	key := strings.clone(parsed.items[1].str)
 	if key == "" {
 		return nil
 	}
 
-	existing, found := store.get(&s.trie, key)
+	existing := store.get(&s.trie, key)
 	list: [dynamic]string
-	if found {
-		switch v in existing {
+	if existing != nil {
+		switch v in existing.? {
 		case string:
 			list = make([dynamic]string)
 		case [dynamic]string:
@@ -35,4 +35,3 @@ rpush :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 
 	return resp.Integer(len(list))
 }
-

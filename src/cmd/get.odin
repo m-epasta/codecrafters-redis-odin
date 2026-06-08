@@ -13,11 +13,11 @@ get :: proc(s: ^store.Storage, parsed: ^resp.Value) -> []u8 {
 		return resp.BulkNull()
 	}
 
-	val, ok := store.get(&s.trie, key)
-	if !ok {
+	val := store.get(&s.trie, key)
+	if val == nil {
 		return resp.BulkNull()
 	}
-	switch v in val {
+	switch v in val.? {
 	case string:
 		return resp.Bulk(v)
 	case [dynamic]string:
