@@ -3,11 +3,12 @@ package odis
 import "core:fmt"
 import "core:net"
 import "core:sys/linux"
+import "core:time"
 import "store"
 
 MAX_EVENTS :: 64
 
-run :: proc(listener: net.TCP_Socket, store: ^store.Storage) {
+run :: proc(listener: net.TCP_Socket, s: ^store.Storage) {
 	listener_fd := linux.Fd(listener)
 
 	epfd, err := linux.epoll_create1({})
@@ -24,8 +25,9 @@ run :: proc(listener: net.TCP_Socket, store: ^store.Storage) {
 	linux.epoll_ctl(epfd, .ADD, listener_fd, &event)
 
 	events: [MAX_EVENTS]linux.EPoll_Event
+	last_expiry := time.time_to_unix(time.now())
 	for {
-		n, err := linux.epoll_wait(epfd, &events[0], MAX_EVENTS, -1)
+		n, err := linux.epoll_wait(epfd, &events[0], MAX_EVENTS, 100)
 		if err != .NONE {
 			fmt.panicf("epoll_wait failed: %v", err)
 		}
@@ -34,8 +36,14 @@ run :: proc(listener: net.TCP_Socket, store: ^store.Storage) {
 			if events[i].data.fd == listener_fd {
 				accept_clients(epfd, listener)
 			} else {
-				handle_client(epfd, events[i].data.fd, store)
+				handle_client(epfd, events[i].data.fd, s)
 			}
+		}
+
+		now := time.time_to_unix(time.now())
+		if now - last_expiry >= 2 {
+			store.delete_expired(s)
+			last_expiry = now
 		}
 	}
 }
@@ -56,7 +64,7 @@ accept_clients :: proc(epfd: linux.Fd, listener: net.TCP_Socket) {
 	}
 }
 
-handle_client :: proc(epfd: linux.Fd, fd: linux.Fd, store: ^store.Storage) {
+handle_client :: proc(epfd: linux.Fd, fd: linux.Fd, s: ^store.Storage) {
 	client := cast(net.TCP_Socket)i64(fd)
 	buf: [1024]u8
 	bytes_read, recv_err := net.recv_tcp(client, buf[:])
@@ -64,6 +72,6 @@ handle_client :: proc(epfd: linux.Fd, fd: linux.Fd, store: ^store.Storage) {
 		linux.epoll_ctl(epfd, .DEL, fd, nil)
 		net.close(client)
 	} else {
-		handle_command(client, buf[:bytes_read], store)
+		handle_command(client, buf[:bytes_read], s)
 	}
 }
