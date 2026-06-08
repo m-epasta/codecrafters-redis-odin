@@ -31,6 +31,10 @@ match_cmd :: proc(store: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 
 	case "get":
 		return cmd.get(store, parsed)
+
+	case "rpush":
+		return cmd.rpush(store, parsed)
+
 	case:
 		fmt.eprintf("Unkown command: %s\n", command)
 		return {}

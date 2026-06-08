@@ -2,6 +2,8 @@ package store
 
 import "core:time"
 
+StoreValue :: union { string, [dynamic]string }
+
 // Radix KV storage
 Storage :: struct {
 	trie: RadixTrie,
@@ -13,7 +15,7 @@ RadixTrie :: struct {
 
 Item :: struct {
 	key:    string,
-	val:    string,
+	val:    StoreValue,
 	prefix: string,
 	expiry: i64,
 	subptr: ^RadixTrie,
@@ -27,7 +29,7 @@ init_store :: proc() -> ^Storage {
 	return store
 }
 
-insert :: proc(s: ^Storage, key: string, val: string, expiry: i64) -> bool {
+insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 	if len(key) == 0 {
 		return false
 	}
@@ -110,13 +112,13 @@ insert :: proc(s: ^Storage, key: string, val: string, expiry: i64) -> bool {
 	return false
 }
 
-get :: proc(root: ^RadixTrie, key: string) -> string {
+get :: proc(root: ^RadixTrie, key: string) -> (StoreValue, bool) {
 	curr := root
 	pos := 0
 	for pos < len(key) {
 		item, ok := curr.children[key[pos]]
 		if !ok {
-			return ""
+			return "", false
 		}
 		prefix := item.prefix
 		if pos + len(prefix) <= len(key) && key[pos:pos + len(prefix)] == prefix {
@@ -126,22 +128,25 @@ get :: proc(root: ^RadixTrie, key: string) -> string {
 						if len(item.subptr.children) == 0 {
 							delete_key(&curr.children, key[pos])
 						} else {
+							if l, ok := item.val.([dynamic]string); ok {
+								delete(l)
+							}
 							item.key = ""
 							item.val = ""
 							item.expiry = 0
 						}
-						return ""
+						return "", false
 					}
 				}
-				return item.val
+				return item.val, true
 			}
 			curr = item.subptr
 			pos += len(prefix)
 		} else {
-			return ""
+			return "", false
 		}
 	}
-	return ""
+	return "", false
 }
 
 delete_expired :: proc(s: ^Storage) {
@@ -161,6 +166,9 @@ delete_expired_node :: proc(trie: ^RadixTrie, now: i64) {
 			if len(item.subptr.children) == 0 {
 				append(&to_delete, byte_key)
 			} else {
+				if l, ok := item.val.([dynamic]string); ok {
+					delete(l)
+				}
 				item.key = ""
 				item.val = ""
 				item.expiry = 0

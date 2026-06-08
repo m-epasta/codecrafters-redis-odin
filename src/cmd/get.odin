@@ -5,7 +5,6 @@ import "../store"
 
 // Always returns, if something goes wrong, nullk bulk string is returned
 get :: proc(s: ^store.Storage, parsed: ^resp.Value) -> []u8 {
-	// GET *key*
 	if len(parsed.items) != 2 {
 		return resp.BulkNull()
 	}
@@ -14,9 +13,15 @@ get :: proc(s: ^store.Storage, parsed: ^resp.Value) -> []u8 {
 		return resp.BulkNull()
 	}
 
-	val := store.get(&s.trie, key)
-	if val == "" {
+	val, ok := store.get(&s.trie, key)
+	if !ok {
 		return resp.BulkNull()
 	}
-	return resp.Bulk(val)
+	switch v in val {
+	case string:
+		return resp.Bulk(v)
+	case [dynamic]string:
+		return resp.BulkNull()
+	}
+	return resp.BulkNull()
 }

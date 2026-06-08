@@ -94,6 +94,15 @@ BulkNull :: proc() -> []u8 {
 	return transmute([]u8)null
 }
 
+Integer :: proc(num: int) -> []u8 {
+	buf := make([dynamic]u8)
+	append(&buf, ':')
+	len_buf: [32]u8
+	append(&buf, strconv.write_int(len_buf[:], i64(num), 10))
+	append(&buf, "\r\n")
+	return buf[:]
+}
+
 Ok :: proc() -> []u8 {
 	ok := "+OK\r\n"
 	return transmute([]u8)ok
