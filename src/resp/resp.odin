@@ -149,6 +149,20 @@ Array :: proc(v: [dynamic]string, start: string, end: string) -> []u8 {
 		iend = list_length - 1
 	}
 
+	if istart < 0 {
+		if -istart > list_length {
+			istart = 0
+		}
+		istart = list_length - istart
+	}
+
+	if iend < 0 {
+		if -iend > list_length {
+			iend = 0
+		}
+		iend = list_length - iend
+	}
+
 	slice_array := v[istart:iend + 1]
 	length := len(slice_array)
 
