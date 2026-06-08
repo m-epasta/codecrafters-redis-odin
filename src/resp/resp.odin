@@ -10,7 +10,6 @@ ValueType :: enum {
 	bulk_string,
 	null_bulk_string,
 	array,
-	boolean,
 }
 
 Value :: struct {
@@ -71,10 +70,6 @@ parse :: proc(data: []u8) -> (Value, int) {
 			offset += consumed
 		}
 		return Value{typ = .array, items = items}, offset
-
-	case '#':
-		if len(data) < 3 {return Value{}, 0}
-		return Value{typ = .boolean, flag = data[1] == 't'}, 3
 	}
 
 	return Value{}, 0
@@ -92,4 +87,14 @@ Bulk :: proc(data: string) -> []u8 {
 	append(&buf, ..bdata)
 	append(&buf, "\r\n")
 	return buf[:]
+}
+
+BulkNull :: proc() -> []u8 {
+	null := "$-1\r\n"
+	return transmute([]u8)null
+}
+
+Ok :: proc() -> []u8 {
+	ok := "+OK\r\n"
+	return transmute([]u8)ok
 }

@@ -3,10 +3,11 @@ package odis
 import "core:fmt"
 import "core:net"
 import "core:sys/linux"
+import "store"
 
 MAX_EVENTS :: 64
 
-run :: proc(listener: net.TCP_Socket) {
+run :: proc(listener: net.TCP_Socket, store: ^store.Storage) {
 	listener_fd := linux.Fd(listener)
 
 	epfd, err := linux.epoll_create1({})
@@ -33,7 +34,7 @@ run :: proc(listener: net.TCP_Socket) {
 			if events[i].data.fd == listener_fd {
 				accept_clients(epfd, listener)
 			} else {
-				handle_client(epfd, events[i].data.fd)
+				handle_client(epfd, events[i].data.fd, store)
 			}
 		}
 	}
@@ -55,7 +56,7 @@ accept_clients :: proc(epfd: linux.Fd, listener: net.TCP_Socket) {
 	}
 }
 
-handle_client :: proc(epfd: linux.Fd, fd: linux.Fd) {
+handle_client :: proc(epfd: linux.Fd, fd: linux.Fd, store: ^store.Storage) {
 	client := cast(net.TCP_Socket)i64(fd)
 	buf: [1024]u8
 	bytes_read, recv_err := net.recv_tcp(client, buf[:])
@@ -63,6 +64,6 @@ handle_client :: proc(epfd: linux.Fd, fd: linux.Fd) {
 		linux.epoll_ctl(epfd, .DEL, fd, nil)
 		net.close(client)
 	} else {
-		handle_command(client, buf[:bytes_read])
+		handle_command(client, buf[:bytes_read], store)
 	}
 }

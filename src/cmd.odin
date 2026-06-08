@@ -5,10 +5,11 @@ import "core:fmt"
 import "core:net"
 import "core:strings"
 import "resp"
+import "store"
 
-handle_command :: proc(client: net.TCP_Socket, data: []u8) {
+handle_command :: proc(client: net.TCP_Socket, data: []u8, store: ^store.Storage) {
 	parsed, _ := resp.parse(data)
-	if response, ok := match_cmd(&parsed); ok {
+	if response, ok := match_cmd(store, &parsed).?; ok {
 		net.send_tcp(client, transmute([]u8)response)
 		return
 	}
@@ -16,17 +17,22 @@ handle_command :: proc(client: net.TCP_Socket, data: []u8) {
 	net.send_tcp(client, transmute([]u8)response)
 }
 
-match_cmd :: proc(parsed: ^resp.Value) -> ([]u8, bool) {
+match_cmd :: proc(store: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 	command := parsed.items[0].str
 	switch strings.to_lower(command) {
 	case "echo":
-		return cmd.echo(parsed), true
+		return cmd.echo(parsed)
 
 	case "ping":
-		return cmd.ping(), true
+		return cmd.ping()
 
+	case "set":
+		return cmd.set(store, parsed)
+
+	case "get":
+		return cmd.get(store, parsed)
 	case:
 		fmt.eprintf("Unkown command: %s\n", command)
-		return {}, false
+		return {}
 	}
 }
