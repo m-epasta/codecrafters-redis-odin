@@ -18,6 +18,7 @@ rpush :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 	list: [dynamic]string
 	if existing != nil {
 		switch v in existing.? {
+		// TODO:
 		case string:
 			list = make([dynamic]string)
 		case [dynamic]string:
