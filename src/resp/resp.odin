@@ -1,6 +1,7 @@
 package resp
 
 import "core:bytes"
+import "core:fmt"
 import "core:strconv"
 
 ValueType :: enum {
@@ -141,26 +142,29 @@ Array :: proc(v: [dynamic]string, start: string, end: string) -> []u8 {
 	}
 
 	list_length := len(v)
+
+	if istart < 0 {
+		if -istart >= list_length {
+			istart = 0
+		} else {
+			istart = list_length + istart
+		}
+	}
+
+	if iend < 0 {
+		if -iend >= list_length {
+			iend = 0
+		} else {
+			iend = list_length + iend
+		}
+	}
+
 	if istart >= list_length || istart > iend {
 		return ArrayEmpty()
 	}
 
 	if iend >= list_length {
 		iend = list_length - 1
-	}
-
-	if istart < 0 {
-		if -istart > list_length {
-			istart = 0
-		}
-		istart = list_length - istart
-	}
-
-	if iend < 0 {
-		if -iend > list_length {
-			iend = 0
-		}
-		iend = list_length - iend
 	}
 
 	slice_array := v[istart:iend + 1]
