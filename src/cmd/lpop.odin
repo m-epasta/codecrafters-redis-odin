@@ -2,10 +2,12 @@ package cmd
 
 import "../resp"
 import "../store"
+import "core:strconv"
 import "core:strings"
 
 lpop :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
-	if len(parsed.items) < 2 {
+	length := len(parsed.items)
+	if length < 2 {
 		return resp.Error("WRONG NUMBER OF ARGUMENTS")
 	}
 
@@ -19,14 +21,36 @@ lpop :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 		return resp.BulkNull()
 	}
 
+	if length == 2 {
+		#partial switch &v in val.? {
+		case [dynamic]string:
+			if len(v) == 0 {
+				return resp.BulkNull()
+			}
+			elem := pop_front(&v)
+			store.insert(s, key, v, 0)
+			return resp.Bulk(elem)
+		case:
+			return resp.BulkNull()
+		}
+	}
+
 	#partial switch &v in val.? {
 	case [dynamic]string:
 		if len(v) == 0 {
 			return resp.BulkNull()
 		}
-		elem := pop_front(&v)
+		pop_val := parsed.items[2].str
+		ipop, ok := strconv.parse_int(pop_val, 10)
+		if !ok {
+			return resp.Error("GIVEN INDEX IS INVALID")
+		}
+		elements: [dynamic]string
+		for i := 0; i < ipop; i += 1 {
+			append(&elements, pop_front(&v))
+		}
 		store.insert(s, key, v, 0)
-		return resp.Bulk(elem)
+		return resp.ConcreteArray(elements)
 	case:
 		return resp.BulkNull()
 	}

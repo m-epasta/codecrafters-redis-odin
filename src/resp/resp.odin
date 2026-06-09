@@ -182,6 +182,22 @@ Array :: proc(v: [dynamic]string, start: string, end: string) -> []u8 {
 	return buf[:]
 }
 
+
+ConcreteArray :: proc(v: [dynamic]string) -> []u8 {
+	length := len(v)
+
+	buf := make([dynamic]u8)
+	append(&buf, "*")
+	len_buf: [32]u8
+	append(&buf, strconv.write_int(len_buf[:], i64(length), 10))
+	append(&buf, "\r\n")
+	for i := 0; i < length; i += 1 {
+		append(&buf, transmute(string)Bulk(v[i]))
+	}
+
+	return buf[:]
+}
+
 ArrayEmpty :: proc() -> []u8 {
 	arr := "*0\r\n"
 	return transmute([]u8)arr
