@@ -41,6 +41,9 @@ match_cmd :: proc(store: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 	case "lpush":
 		return cmd.lpush(store, parsed)
 
+	case "llen":
+		return cmd.llen(store, parsed)
+
 	case:
 		fmt.eprintf("Unkown command: %s\n", command)
 		return {}
