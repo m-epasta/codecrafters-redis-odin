@@ -202,3 +202,8 @@ ArrayEmpty :: proc() -> []u8 {
 	arr := "*0\r\n"
 	return transmute([]u8)arr
 }
+
+NullArray :: proc() -> []u8 {
+	arr := "*-1\r\n"
+	return transmute([]u8)arr
+}

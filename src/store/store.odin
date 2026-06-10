@@ -7,9 +7,17 @@ StoreValue :: union {
 	[dynamic]string,
 }
 
+BlockedClient :: struct {
+	fd:       i64,
+	epfd:     i64,
+	keys:     [dynamic]string,
+	deadline: i64,
+}
+
 // Radix KV storage
 Storage :: struct {
-	trie: RadixTrie,
+	trie:            RadixTrie,
+	blocked_clients: [dynamic]BlockedClient,
 }
 
 RadixTrie :: struct {
@@ -29,7 +37,25 @@ init_store :: proc() -> ^Storage {
 	trie := new(RadixTrie)
 	trie.children = make(map[byte]^Item)
 	store.trie = trie^
+	store.blocked_clients = make([dynamic]BlockedClient)
 	return store
+}
+
+block_client :: proc(s: ^Storage, fd: i64, epfd: i64, keys: [dynamic]string, deadline: i64) {
+	append(&s.blocked_clients, BlockedClient{fd, epfd, keys, deadline})
+}
+
+unblock_client :: proc(s: ^Storage, idx: int) {
+	unordered_remove(&s.blocked_clients, idx)
+}
+
+is_blocked :: proc(s: ^Storage, fd: i64) -> bool {
+	for bc in s.blocked_clients {
+		if bc.fd == fd {
+			return true
+		}
+	}
+	return false
 }
 
 insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
