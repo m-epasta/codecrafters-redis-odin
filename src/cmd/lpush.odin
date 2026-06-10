@@ -6,7 +6,12 @@ import "core:net"
 import "core:strings"
 import "core:sys/linux"
 
-lpush :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
+lpush :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	_: net.TCP_Socket,
+	_: linux.Fd,
+) -> Maybe([]u8) {
 	if len(parsed.items) < 3 {
 		return nil
 	}
@@ -19,9 +24,9 @@ lpush :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linu
 	existing := store.get(&s.trie, key)
 	list: [dynamic]string
 	if existing != nil {
-		switch v in existing.? {
+		#partial switch &v in existing.? {
 		// TODO:
-		case string:
+		case:
 			list = make([dynamic]string)
 		case [dynamic]string:
 			list = v

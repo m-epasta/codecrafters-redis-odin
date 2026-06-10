@@ -10,7 +10,12 @@ import "core:sys/linux"
 import "resp"
 import "store"
 
-RunProc :: proc(s: ^store.Storage, parsed: ^resp.Value, client: net.TCP_Socket, epfd: linux.Fd) -> Maybe([]u8)
+RunProc :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	client: net.TCP_Socket,
+	epfd: linux.Fd,
+) -> Maybe([]u8)
 
 commands := map[string]RunProc {
 	"echo"   = cmd.echo,
@@ -24,6 +29,7 @@ commands := map[string]RunProc {
 	"lpop"   = cmd.lpop,
 	"blpop"  = cmd.blpop,
 	"type"   = cmd.typ,
+	"xadd"   = cmd.xadd,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {

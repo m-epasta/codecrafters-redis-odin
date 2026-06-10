@@ -21,7 +21,7 @@ llen :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux
 	}
 
 	list: [dynamic]string
-	#partial switch v in val.? {
+	#partial switch &v in val.? {
 	case [dynamic]string:
 		list = v
 	case:

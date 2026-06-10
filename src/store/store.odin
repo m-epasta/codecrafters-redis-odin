@@ -5,6 +5,7 @@ import "core:time"
 StoreValue :: union {
 	string,
 	[dynamic]string,
+	Stream,
 }
 
 BlockedClient :: struct {
@@ -141,7 +142,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 	return false
 }
 
-get :: proc(root: ^RadixTrie, key: string) -> Maybe(StoreValue) {
+get :: proc(root: ^RadixTrie, key: string) -> Maybe(^StoreValue) {
 	curr := root
 	pos := 0
 	for pos < len(key) {
@@ -167,7 +168,7 @@ get :: proc(root: ^RadixTrie, key: string) -> Maybe(StoreValue) {
 						return nil
 					}
 				}
-				return item.val
+				return &item.val
 			}
 			curr = item.subptr
 			pos += len(prefix)

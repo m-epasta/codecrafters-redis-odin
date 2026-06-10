@@ -5,7 +5,12 @@ import "../store"
 import "core:net"
 import "core:sys/linux"
 
-get :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
+get :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	_: net.TCP_Socket,
+	_: linux.Fd,
+) -> Maybe([]u8) {
 	if len(parsed.items) != 2 {
 		return resp.BulkNull()
 	}
@@ -18,10 +23,10 @@ get :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.
 	if val == nil {
 		return resp.BulkNull()
 	}
-	switch v in val.? {
+	#partial switch &v in val.? {
 	case string:
 		return resp.Bulk(v)
-	case [dynamic]string:
+	case:
 		return resp.BulkNull()
 	}
 	return resp.BulkNull()

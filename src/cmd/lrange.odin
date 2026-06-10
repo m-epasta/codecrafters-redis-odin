@@ -5,7 +5,12 @@ import "../store"
 import "core:net"
 import "core:sys/linux"
 
-lrange :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
+lrange :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	_: net.TCP_Socket,
+	_: linux.Fd,
+) -> Maybe([]u8) {
 	if len(parsed.items) != 4 {
 		return resp.Error("WRONG NUMBER OF ARGUMENTS")
 	}
@@ -23,8 +28,8 @@ lrange :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: lin
 		return resp.ArrayEmpty()
 	}
 
-	switch v in val.? {
-	case string:
+	#partial switch &v in val.? {
+	case:
 		return resp.ArrayEmpty()
 	case [dynamic]string:
 		return resp.Array(v, start, end)
