@@ -1,3 +1,5 @@
+#+feature dynamic-literals
+
 package odis
 
 import "cmd"
@@ -8,23 +10,20 @@ import "core:sys/linux"
 import "resp"
 import "store"
 
-Command :: struct {
-	name: string,
-	run:  proc(s: ^store.Storage, parsed: ^resp.Value, client: net.TCP_Socket, epfd: linux.Fd) -> Maybe([]u8),
-}
+RunProc :: proc(s: ^store.Storage, parsed: ^resp.Value, client: net.TCP_Socket, epfd: linux.Fd) -> Maybe([]u8)
 
-commands := [?]Command{
-	{"echo",   proc(_: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.echo(parsed) }},
-	{"ping",   proc(_: ^store.Storage, _: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.ping() }},
-	{"set",    proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.set(s, parsed) }},
-	{"get",    proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.get(s, parsed) }},
-	{"rpush",  proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.rpush(s, parsed) }},
-	{"lrange", proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.lrange(s, parsed) }},
-	{"lpush",  proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.lpush(s, parsed) }},
-	{"llen",   proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.llen(s, parsed) }},
-	{"lpop",   proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.lpop(s, parsed) }},
-	{"blpop",  cmd.blpop},
-	{"type",   proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) { return cmd.typ(s, parsed) }},
+commands := map[string]RunProc {
+	"echo"   = cmd.echo,
+	"ping"   = cmd.ping,
+	"set"    = cmd.set,
+	"get"    = cmd.get,
+	"rpush"  = cmd.rpush,
+	"lrange" = cmd.lrange,
+	"lpush"  = cmd.lpush,
+	"llen"   = cmd.llen,
+	"lpop"   = cmd.lpop,
+	"blpop"  = cmd.blpop,
+	"type"   = cmd.typ,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
@@ -47,10 +46,8 @@ match_cmd :: proc(
 ) -> Maybe([]u8) {
 	command := strings.to_lower(parsed.items[0].str)
 
-	for c in commands {
-		if c.name == command {
-			return c.run(s, parsed, client, epfd)
-		}
+	if run, ok := commands[command]; ok {
+		return run(s, parsed, client, epfd)
 	}
 
 	fmt.eprintf("Unknown command: %s\n", command)

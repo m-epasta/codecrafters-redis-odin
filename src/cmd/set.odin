@@ -2,11 +2,13 @@ package cmd
 
 import "../resp"
 import "../store"
+import "core:net"
 import "core:strconv"
 import "core:strings"
+import "core:sys/linux"
 import "core:time"
 
-set :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
+set :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
 	// SET *key* *val* *ex/px* *int*
 	length := len(parsed.items)
 	if length < 3 {

@@ -2,8 +2,10 @@ package cmd
 
 import "../resp"
 import "../store"
+import "core:net"
+import "core:sys/linux"
 
-llen :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
+llen :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
 	if len(parsed.items) != 2 {
 		return resp.Error("WRONG NUMBER OF ARGUMENTS")
 	}
