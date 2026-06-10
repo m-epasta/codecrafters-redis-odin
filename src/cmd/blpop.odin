@@ -20,7 +20,7 @@ blpop :: proc(
 
 	timeout_idx := len(parsed.items) - 1
 	timeout_str := parsed.items[timeout_idx].str
-	itimeout, ok := strconv.parse_int(timeout_str, 10)
+	ftimeout, ok := strconv.parse_f64(timeout_str)
 	if !ok {
 		return resp.Error("INVALID TIMEOUT")
 	}
@@ -46,8 +46,8 @@ blpop :: proc(
 
 	now_ms := time.time_to_unix_nano(time.now()) / 1_000_000
 	deadline: i64 = 0
-	if itimeout > 0 {
-		deadline = now_ms + i64(itimeout * 1000)
+	if ftimeout > 0 {
+		deadline = now_ms + i64(ftimeout * 1000)
 	}
 
 	keys := make([dynamic]string)
