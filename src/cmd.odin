@@ -58,6 +58,9 @@ match_cmd :: proc(
 	case "blpop":
 		return cmd.blpop(s, parsed, client, epfd)
 
+	case "type":
+		return cmd.typ(s, parsed)
+
 	case:
 		fmt.eprintf("Unknown command: %s\n", command)
 		return nil

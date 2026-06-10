@@ -104,6 +104,14 @@ Integer :: proc(num: int) -> []u8 {
 	return buf[:]
 }
 
+Simple :: proc(data: string) -> []u8 {
+	buf := make([dynamic]u8)
+	append(&buf, "+")
+	append(&buf, data)
+	append(&buf, "\r\n")
+	return buf[:]
+}
+
 Ok :: proc() -> []u8 {
 	ok := "+OK\r\n"
 	return transmute([]u8)ok
