@@ -16,6 +16,7 @@ StreamNode :: struct {
 Stream :: struct {
 	entries: ^StreamTrie,
 	last_id: ^StreamEntryID,
+	count:   u64,
 }
 
 StreamEntry :: struct {
@@ -205,15 +206,22 @@ entry_id_to_string :: proc(id: StreamEntryID) -> string {
 	return fmt.aprintf("%d-%d", id.timestamp, id.seq)
 }
 
-entry_id_parse :: proc(s: string) -> Maybe(StreamEntryID) {
+entry_id_parse :: proc(fields: int, s: string) -> Maybe(StreamEntryID) {
 	parts := strings.split(s, "-")
 	defer delete(parts)
 	if len(parts) != 2 {
 		return nil
 	}
+
 	ts, ok1 := strconv.parse_u64(parts[0], 10)
 	seq, ok2 := strconv.parse_u64(parts[1], 10)
 	if !ok1 || !ok2 {
+		if parts[0] == "*" {
+			return nil
+		} else if parts[1] == "*" {
+			seq = 0
+			return StreamEntryID{ts, seq}
+		}
 		return nil
 	}
 	return StreamEntryID{ts, seq}
@@ -225,4 +233,8 @@ validate_entryID :: proc(last, new: StreamEntryID) -> bool {
 	if last.seq < new.seq {return true}
 	if last.seq > new.seq {return false}
 	return false
+}
+
+gen_seq :: proc(fields: int) -> u64 {
+	return cast(u64)fields + 1
 }

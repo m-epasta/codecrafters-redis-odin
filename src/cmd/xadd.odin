@@ -25,11 +25,6 @@ xadd :: proc(
 		return nil
 	}
 
-	parsed_id, ok := store.entry_id_parse(id).?
-	if !ok {
-		return resp.Error("INVALID ID")
-	}
-
 	existing := store.get(&s.trie, key)
 	entries: ^store.StreamTrie
 	stream: ^store.Stream
@@ -48,6 +43,26 @@ xadd :: proc(
 		stream = new_stream
 	}
 
+	fields := make([dynamic]string)
+	for i := 3; i < length; i += 1 {
+		append(&fields, strings.clone(parsed.items[i].str))
+	}
+
+	parsed_id, ok := store.entry_id_parse(int(stream.count), id).?
+	if !ok {
+		return resp.Error("INVALID ID")
+	}
+
+	if strings.has_suffix(id, "-*") {
+		if stream.last_id != nil && stream.last_id.timestamp == parsed_id.timestamp {
+			parsed_id.seq = stream.last_id.seq + 1
+		} else if parsed_id.timestamp == 0 {
+			parsed_id.seq = 1
+		} else {
+			parsed_id.seq = 0
+		}
+	}
+
 	if parsed_id.timestamp == 0 && parsed_id.seq == 0 {
 		return resp.Error("The ID specified in XADD must be greater than 0-0")
 	} else if stream.last_id != nil && !store.validate_entryID(stream.last_id^, parsed_id) {
@@ -56,12 +71,9 @@ xadd :: proc(
 		)
 	}
 
-	fields := make([dynamic]string)
-	for i := 3; i < length; i += 1 {
-		append(&fields, strings.clone(parsed.items[i].str))
-	}
-
 	store.stream_insert(entries, parsed_id, fields)
+
+	stream.count += 1
 
 	if stream.last_id == nil {
 		stream.last_id = new(store.StreamEntryID)
