@@ -32,18 +32,28 @@ xadd :: proc(
 
 	existing := store.get(&s.trie, key)
 	entries: ^store.StreamTrie
+	stream: ^store.Stream
 
 	if existing != nil {
 		#partial switch &v in existing.? {
 		case store.Stream:
 			entries = v.entries
+			stream = &v
 		case:
 			return resp.Error("WRONG TYPE")
 		}
 	} else {
-		stream := store.mkStream()
-		entries = stream.entries
-		store.insert(s, key, stream^, 0)
+		new_stream := store.mkStream()
+		entries = new_stream.entries
+		stream = new_stream
+	}
+
+	if parsed_id.timestamp == 0 && parsed_id.seq == 0 {
+		return resp.Error("The ID specified in XADD must be greater than 0-0")
+	} else if stream.last_id != nil && !store.validate_entryID(stream.last_id^, parsed_id) {
+		return resp.Error(
+			"The ID specified in XADD is equal or smaller than the target stream top item",
+		)
 	}
 
 	fields := make([dynamic]string)
@@ -52,6 +62,15 @@ xadd :: proc(
 	}
 
 	store.stream_insert(entries, parsed_id, fields)
+
+	if stream.last_id == nil {
+		stream.last_id = new(store.StreamEntryID)
+	}
+	stream.last_id^ = parsed_id
+
+	if existing == nil {
+		store.insert(s, key, stream^, 0)
+	}
 
 	return resp.Bulk(store.entry_id_to_string(parsed_id))
 }

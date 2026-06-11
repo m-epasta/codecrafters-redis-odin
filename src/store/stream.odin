@@ -219,10 +219,10 @@ entry_id_parse :: proc(s: string) -> Maybe(StreamEntryID) {
 	return StreamEntryID{ts, seq}
 }
 
-entry_id_cmp :: proc(a, b: StreamEntryID) -> int {
-	if a.timestamp < b.timestamp {return -1}
-	if a.timestamp > b.timestamp {return 1}
-	if a.seq < b.seq {return -1}
-	if a.seq > b.seq {return 1}
-	return 0
+validate_entryID :: proc(last, new: StreamEntryID) -> bool {
+	if last.timestamp < new.timestamp {return true}
+	if last.timestamp > new.timestamp {return false}
+	if last.seq < new.seq {return true}
+	if last.seq > new.seq {return false}
+	return false
 }
