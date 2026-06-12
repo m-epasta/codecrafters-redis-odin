@@ -206,6 +206,18 @@ ConcreteArray :: proc(v: [dynamic]string) -> []u8 {
 	return buf[:]
 }
 
+EncodeArray :: proc(items: [][]u8) -> []u8 {
+	buf := make([dynamic]u8)
+	append(&buf, "*")
+	len_buf: [32]u8
+	append(&buf, strconv.write_int(len_buf[:], i64(len(items)), 10))
+	append(&buf, "\r\n")
+	for item in items {
+		append(&buf, ..item)
+	}
+	return buf[:]
+}
+
 ArrayEmpty :: proc() -> []u8 {
 	arr := "*0\r\n"
 	return transmute([]u8)arr

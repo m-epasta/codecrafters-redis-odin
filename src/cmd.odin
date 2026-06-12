@@ -30,6 +30,7 @@ commands := map[string]RunProc {
 	"blpop"  = cmd.blpop,
 	"type"   = cmd.typ,
 	"xadd"   = cmd.xadd,
+	"xrange" = cmd.xrange,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
