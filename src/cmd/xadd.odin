@@ -5,6 +5,7 @@ import "../store"
 import "core:net"
 import "core:strings"
 import "core:sys/linux"
+import "core:time"
 
 xadd :: proc(
 	s: ^store.Storage,
@@ -48,19 +49,18 @@ xadd :: proc(
 		append(&fields, strings.clone(parsed.items[i].str))
 	}
 
-	parsed_id, ok := store.entry_id_parse(int(stream.count), id).?
+	parsed_id, ok := store.entry_id_parse(id).?
 	if !ok {
 		return resp.Error("INVALID ID")
 	}
 
 	if strings.has_suffix(id, "-*") {
-		if stream.last_id != nil && stream.last_id.timestamp == parsed_id.timestamp {
-			parsed_id.seq = stream.last_id.seq + 1
-		} else if parsed_id.timestamp == 0 {
-			parsed_id.seq = 1
-		} else {
-			parsed_id.seq = 0
-		}
+		gen_seq(stream.last_id, &parsed_id)
+	}
+
+	if id == "*" {
+		gen_tz(&parsed_id)
+		gen_seq(stream.last_id, &parsed_id)
 	}
 
 	if parsed_id.timestamp == 0 && parsed_id.seq == 0 {
@@ -73,8 +73,6 @@ xadd :: proc(
 
 	store.stream_insert(entries, parsed_id, fields)
 
-	stream.count += 1
-
 	if stream.last_id == nil {
 		stream.last_id = new(store.StreamEntryID)
 	}
@@ -85,4 +83,19 @@ xadd :: proc(
 	}
 
 	return resp.Bulk(store.entry_id_to_string(parsed_id))
+}
+
+gen_tz :: proc(parsed_id: ^store.StreamEntryID) {
+	tz := time.time_to_unix(time.now()) * 1000
+	parsed_id.timestamp = cast(u64)tz
+}
+
+gen_seq :: proc(last_id, parsed_id: ^store.StreamEntryID) {
+	if last_id != nil && last_id.timestamp == parsed_id.timestamp {
+		parsed_id.seq = last_id.seq + 1
+	} else if parsed_id.timestamp == 0 {
+		parsed_id.seq = 1
+	} else {
+		parsed_id.seq = 0
+	}
 }
