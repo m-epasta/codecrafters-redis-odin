@@ -31,6 +31,7 @@ commands := map[string]RunProc {
 	"type"   = cmd.typ,
 	"xadd"   = cmd.xadd,
 	"xrange" = cmd.xrange,
+	"xread"  = cmd.xread,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
