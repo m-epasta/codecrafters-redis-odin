@@ -25,7 +25,6 @@ rpush :: proc(
 	list: [dynamic]string
 	if existing != nil {
 		#partial switch &v in existing.? {
-		// TODO:
 		case:
 			list = make([dynamic]string)
 		case [dynamic]string:

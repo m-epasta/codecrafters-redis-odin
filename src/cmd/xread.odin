@@ -18,6 +18,13 @@ xread :: proc(
 		if it == "streams" {
 			return read_start_ex(s, parsed)
 		}
+		return resp.Error("EXPECTED STREAMS KEYWORD AFTER COMMAND")
+	case 5 ..= max(int):
+		it := strings.to_lower(parsed.items[1].str)
+		if it == "streams" {
+			return read_multiple(s, parsed)
+		}
+		return resp.Error("EXPECTED XREAD KEYWORD AFTER COMMAND")
 	case:
 		return resp.Error("UNSUPPORTED OR INVALID COMMAND")
 	}
@@ -77,4 +84,75 @@ read_start_ex :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 	stream_enc := resp.EncodeArray([][]u8{key_enc, entries_enc})
 
 	return resp.EncodeArray([][]u8{stream_enc})
+}
+
+read_multiple :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
+	split := 2
+	for ; split < len(parsed.items); split += 1 {
+		id := store.entry_id_parse(parsed.items[split].str)
+		if id != nil {
+			break
+		}
+	}
+
+	key_count := split - 2
+	if key_count == 0 {
+		return resp.Error("NO KEYS SPECIFIED")
+	}
+
+	result_items := make([dynamic][]u8)
+	defer delete(result_items)
+
+	for j := 0; j < key_count; j += 1 {
+		key := parsed.items[2 + j].str
+		id_str := parsed.items[split + j].str
+
+		val := store.get(&s.trie, key)
+		if val == nil {
+			continue
+		}
+
+		stream: ^store.Stream
+		#partial switch &v in val.? {
+		case store.Stream:
+			stream = &v
+		case:
+			continue
+		}
+
+		id, ok := store.entry_id_parse(id_str).?
+		if !ok {
+			continue
+		}
+
+		entries := store.stream_collect_range(stream.entries, id, nil)
+
+		entry_items := make([dynamic][]u8)
+
+		for entry in entries {
+			if entry.id.timestamp == id.timestamp && entry.id.seq == id.seq {
+				continue
+			}
+			eid_str := store.entry_id_to_string(entry.id)
+			id_enc := resp.Bulk(eid_str)
+			delete(eid_str)
+			fields_enc := resp.ConcreteArray(entry.fields)
+			append(&entry_items, resp.EncodeArray([][]u8{id_enc, fields_enc}))
+		}
+
+		delete(entries)
+
+		if len(entry_items) > 0 {
+			key_enc := resp.Bulk(key)
+			entries_enc := resp.EncodeArray(entry_items[:])
+			stream_enc := resp.EncodeArray([][]u8{key_enc, entries_enc})
+			append(&result_items, stream_enc)
+		}
+		delete(entry_items)
+	}
+
+	if len(result_items) == 0 {
+		return resp.NullArray()
+	}
+	return resp.EncodeArray(result_items[:])
 }

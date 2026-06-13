@@ -8,8 +8,12 @@ import "core:strings"
 import "core:sys/linux"
 import "core:time"
 
-set :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
-	// SET *key* *val* *ex/px* *int*
+set :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	_: net.TCP_Socket,
+	_: linux.Fd,
+) -> Maybe([]u8) {
 	length := len(parsed.items)
 	if length < 3 {
 		return nil
