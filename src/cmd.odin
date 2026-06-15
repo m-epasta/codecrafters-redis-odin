@@ -3,6 +3,9 @@
 package odis
 
 import "cmd"
+import "cmd/list"
+import "cmd/stream"
+import "cmd/transaction"
 import "core:fmt"
 import "core:net"
 import "core:strings"
@@ -22,16 +25,17 @@ commands := map[string]RunProc {
 	"ping"   = cmd.ping,
 	"set"    = cmd.set,
 	"get"    = cmd.get,
-	"rpush"  = cmd.rpush,
-	"lrange" = cmd.lrange,
-	"lpush"  = cmd.lpush,
-	"llen"   = cmd.llen,
-	"lpop"   = cmd.lpop,
-	"blpop"  = cmd.blpop,
+	"rpush"  = list.rpush,
+	"lrange" = list.lrange,
+	"lpush"  = list.lpush,
+	"llen"   = list.llen,
+	"lpop"   = list.lpop,
+	"blpop"  = list.blpop,
 	"type"   = cmd.typ,
-	"xadd"   = cmd.xadd,
-	"xrange" = cmd.xrange,
-	"xread"  = cmd.xread,
+	"xadd"   = stream.xadd,
+	"xrange" = stream.xrange,
+	"xread"  = stream.xread,
+	"incr"   = transaction.incr,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {

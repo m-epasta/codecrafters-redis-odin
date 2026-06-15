@@ -1,7 +1,7 @@
-package cmd
+package list
 
-import "../resp"
-import "../store"
+import "../../resp"
+import "../../store"
 import "core:net"
 import "core:strings"
 import "core:sys/linux"

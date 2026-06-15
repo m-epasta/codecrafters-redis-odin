@@ -1,13 +1,18 @@
-package cmd
+package list
 
-import "../resp"
-import "../store"
+import "../../resp"
+import "../../store"
 import "core:net"
 import "core:strconv"
 import "core:strings"
 import "core:sys/linux"
 
-lpop :: proc(s: ^store.Storage, parsed: ^resp.Value, _: net.TCP_Socket, _: linux.Fd) -> Maybe([]u8) {
+lpop :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	_: net.TCP_Socket,
+	_: linux.Fd,
+) -> Maybe([]u8) {
 	length := len(parsed.items)
 	if length < 2 {
 		return resp.Error("WRONG NUMBER OF ARGUMENTS")

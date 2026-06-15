@@ -3,8 +3,8 @@ package store
 import "core:time"
 
 StoreValue :: union {
-	string,
-	[dynamic]string,
+	string, // single value
+	[dynamic]string, // List
 	Stream,
 }
 
@@ -43,7 +43,14 @@ init_store :: proc() -> ^Storage {
 	return store
 }
 
-block_client :: proc(s: ^Storage, fd: i64, epfd: i64, keys: [dynamic]string, ids: [dynamic]string, deadline: i64) {
+block_client :: proc(
+	s: ^Storage,
+	fd: i64,
+	epfd: i64,
+	keys: [dynamic]string,
+	ids: [dynamic]string,
+	deadline: i64,
+) {
 	append(&s.blocked_clients, BlockedClient{fd, epfd, keys, ids, deadline})
 }
 

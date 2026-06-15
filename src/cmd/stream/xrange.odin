@@ -1,7 +1,7 @@
-package cmd
+package stream
 
-import "../resp"
-import "../store"
+import "../../resp"
+import "../../store"
 import "core:net"
 import "core:sys/linux"
 
