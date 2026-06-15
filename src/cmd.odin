@@ -44,7 +44,7 @@ handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, ep
 
 	if has_tx && client_tx.state == .Active {
 		command := strings.to_lower(parsed.items[0].str)
-		if command == "exec" || command == "discard" {
+		if command == "exec" || command == "discard" || command == "watch" {
 			// Execute immediately
 		} else {
 			append(&client_tx.queued, resp.clone_value(&parsed))
