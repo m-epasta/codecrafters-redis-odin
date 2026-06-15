@@ -20,6 +20,9 @@ exec :: proc(
 	client_tx.state = .Running
 
 	n := len(client_tx.queued)
+	if n == 0 {
+		return resp.ArrayEmpty()
+	}
 	items := make([][]u8, n)
 	defer delete(items)
 

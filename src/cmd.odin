@@ -6,11 +6,11 @@ import "cmd"
 import "cmd/list"
 import "cmd/stream"
 import "cmd/transaction"
-import "dispatch"
 import "core:fmt"
 import "core:net"
 import "core:strings"
 import "core:sys/linux"
+import "dispatch"
 import "resp"
 import "store"
 
@@ -40,9 +40,14 @@ handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, ep
 	client_tx, has_tx := s.transactions[client_fd]
 
 	if has_tx && client_tx.state == .Active {
-		append(&client_tx.queued, resp.clone_value(&parsed))
-		net.send_tcp(client, resp.Simple("QUEUED"))
-		return
+		command := strings.to_lower(parsed.items[0].str)
+		if command == "exec" || command == "discard" {
+			// Execute immediately
+		} else {
+			append(&client_tx.queued, resp.clone_value(&parsed))
+			net.send_tcp(client, resp.Simple("QUEUED"))
+			return
+		}
 	}
 
 	if response, ok := match_cmd(s, &parsed, client, epfd).?; ok {
