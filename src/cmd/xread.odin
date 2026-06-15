@@ -88,7 +88,11 @@ read_start_ex :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 read_multiple :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 	split := 2
 	for ; split < len(parsed.items); split += 1 {
-		id := store.entry_id_parse(parsed.items[split].str)
+		str := parsed.items[split].str
+		if str == "$" {
+			break
+		}
+		id := store.entry_id_parse(str)
 		if id != nil {
 			break
 		}
@@ -119,17 +123,27 @@ read_multiple :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 			continue
 		}
 
-		id, ok := store.entry_id_parse(id_str).?
-		if !ok {
-			continue
+		entry_id: store.StreamEntryID
+		if id_str == "$" {
+			if stream.last_id != nil {
+				entry_id = stream.last_id^
+			} else {
+				continue
+			}
+		} else {
+			parsed_id, ok := store.entry_id_parse(id_str).?
+			if !ok {
+				continue
+			}
+			entry_id = parsed_id
 		}
 
-		entries := store.stream_collect_range(stream.entries, id, nil)
+		entries := store.stream_collect_range(stream.entries, entry_id, nil)
 
 		entry_items := make([dynamic][]u8)
 
 		for entry in entries {
-			if entry.id.timestamp == id.timestamp && entry.id.seq == id.seq {
+			if entry.id.timestamp == entry_id.timestamp && entry.id.seq == entry_id.seq {
 				continue
 			}
 			eid_str := store.entry_id_to_string(entry.id)
@@ -174,7 +188,11 @@ read_block :: proc(
 
 	split := 4
 	for ; split < len(parsed.items); split += 1 {
-		id := store.entry_id_parse(parsed.items[split].str)
+		str := parsed.items[split].str
+		if str == "$" {
+			break
+		}
+		id := store.entry_id_parse(str)
 		if id != nil {
 			break
 		}
@@ -205,17 +223,27 @@ read_block :: proc(
 			continue
 		}
 
-		id, ok := store.entry_id_parse(id_str).?
-		if !ok {
-			continue
+		entry_id: store.StreamEntryID
+		if id_str == "$" {
+			if stream.last_id != nil {
+				entry_id = stream.last_id^
+			} else {
+				continue
+			}
+		} else {
+			parsed_id, ok := store.entry_id_parse(id_str).?
+			if !ok {
+				continue
+			}
+			entry_id = parsed_id
 		}
 
-		entries := store.stream_collect_range(stream.entries, id, nil)
+		entries := store.stream_collect_range(stream.entries, entry_id, nil)
 
 		entry_items := make([dynamic][]u8)
 
 		for entry in entries {
-			if entry.id.timestamp == id.timestamp && entry.id.seq == id.seq {
+			if entry.id.timestamp == entry_id.timestamp && entry.id.seq == entry_id.seq {
 				continue
 			}
 			eid_str := store.entry_id_to_string(entry.id)
@@ -249,8 +277,24 @@ read_block :: proc(
 	keys := make([dynamic]string)
 	ids := make([dynamic]string)
 	for j := 0; j < key_count; j += 1 {
-		append(&keys, strings.clone(parsed.items[4 + j].str))
-		append(&ids, strings.clone(parsed.items[split + j].str))
+		key := parsed.items[4 + j].str
+		append(&keys, strings.clone(key))
+		id_str := parsed.items[split + j].str
+		if id_str == "$" {
+			val := store.get(&s.trie, key)
+			resolved := "0-0"
+			if val != nil {
+				#partial switch &v in val.? {
+				case store.Stream:
+					if v.last_id != nil {
+						resolved = store.entry_id_to_string(v.last_id^)
+					}
+				}
+			}
+			append(&ids, resolved)
+		} else {
+			append(&ids, strings.clone(id_str))
+		}
 	}
 
 	store.block_client(s, cast(i64)client, cast(i64)epfd, keys, ids, deadline)
