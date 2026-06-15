@@ -35,6 +35,7 @@ commands := map[string]dispatch.RunProc {
 	"exec"    = transaction.exec,
 	"discard" = transaction.discard,
 	"watch"   = locking.watch,
+	"unwatch" = locking.unwatch,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
@@ -44,7 +45,10 @@ handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, ep
 
 	if has_tx && client_tx.state == .Active {
 		command := strings.to_lower(parsed.items[0].str)
-		if command == "exec" || command == "discard" || command == "watch" {
+		if command == "exec" ||
+		   command == "discard" ||
+		   command == "watch" ||
+		   command == "unwatch" {
 			// Execute immediately
 		} else {
 			append(&client_tx.queued, resp.clone_value(&parsed))
