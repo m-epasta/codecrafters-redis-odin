@@ -13,14 +13,8 @@ watch :: proc(
 	client: net.TCP_Socket,
 	_: linux.Fd,
 ) -> Maybe([]u8) {
-	if len(parsed.items) != 2 {
+	if len(parsed.items) < 2 {
 		return resp.Error("WRONG NUMBER OF ARGUMENTS")
-	}
-
-	key := strings.clone(parsed.items[1].str)
-
-	if key == "" {
-		return nil
 	}
 
 	client_tx := s.transactions[cast(i64)client]
@@ -29,23 +23,31 @@ watch :: proc(
 		return resp.Error("WATCH inside MULTI is not allowed")
 	}
 
-	ver := store.get_version(&s.trie, key)
-
 	if client_tx == nil {
 		client_tx = new(store.Transaction)
 		client_tx.state = .Inactive
 		s.transactions[cast(i64)client] = client_tx
 	}
 
-	v: u64 = 0
-	if ver != nil {
-		v = ver.?
-	}
+	for item in parsed.items[1:] {
+		key := strings.clone(item.str)
 
-	append(&client_tx.lock, (struct {
-			key:     string,
-			version: u64,
-		}){key, v})
+		if key == "" {
+			continue
+		}
+
+		ver := store.get_version(&s.trie, key)
+
+		v: u64 = 0
+		if ver != nil {
+			v = ver.?
+		}
+
+		append(&client_tx.lock, (struct {
+				key:     string,
+				version: u64,
+			}){key, v})
+	}
 
 	return resp.Ok()
 }
