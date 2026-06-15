@@ -19,7 +19,11 @@ BlockedClient :: struct {
 }
 
 Transaction :: struct {
-	active: bool,
+	state:  enum {
+		Active,
+		Running,
+		Inactive,
+	},
 	queued: [dynamic]resp.Value,
 }
 
@@ -78,7 +82,7 @@ is_blocked :: proc(s: ^Storage, fd: i64) -> bool {
 
 init_ts :: #force_inline proc(s: ^Storage, client: net.TCP_Socket) {
 	ts := new(Transaction)
-	ts.active = true
+	ts.state = .Active
 	ts.queued = make([dynamic]resp.Value)
 	s.transactions[cast(i64)client] = ts
 }

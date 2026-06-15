@@ -6,6 +6,7 @@ import "cmd"
 import "cmd/list"
 import "cmd/stream"
 import "cmd/transaction"
+import "dispatch"
 import "core:fmt"
 import "core:net"
 import "core:strings"
@@ -13,14 +14,7 @@ import "core:sys/linux"
 import "resp"
 import "store"
 
-RunProc :: proc(
-	s: ^store.Storage,
-	parsed: ^resp.Value,
-	client: net.TCP_Socket,
-	epfd: linux.Fd,
-) -> Maybe([]u8)
-
-commands := map[string]RunProc {
+commands := map[string]dispatch.RunProc {
 	"echo"   = cmd.echo,
 	"ping"   = cmd.ping,
 	"set"    = cmd.set,
@@ -37,6 +31,7 @@ commands := map[string]RunProc {
 	"xread"  = stream.xread,
 	"incr"   = transaction.incr,
 	"multi"  = transaction.multi,
+	"exec"   = transaction.exec,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
@@ -44,7 +39,7 @@ handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, ep
 	client_fd := cast(i64)client
 	client_tx, has_tx := s.transactions[client_fd]
 
-	if has_tx && client_tx.active {
+	if has_tx && client_tx.state == .Active {
 		append(&client_tx.queued, resp.clone_value(&parsed))
 		net.send_tcp(client, resp.Simple("QUEUED"))
 		return
