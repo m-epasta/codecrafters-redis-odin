@@ -26,8 +26,8 @@ Transaction :: struct {
 	},
 	queued: [dynamic]resp.Value,
 	lock:   [dynamic]struct {
-		key:   string,
-		value: ^StoreValue,
+		key:     string,
+		version: u64,
 	},
 }
 
@@ -43,11 +43,12 @@ RadixTrie :: struct {
 }
 
 Item :: struct {
-	key:    string,
-	val:    StoreValue,
-	prefix: string,
-	expiry: i64,
-	subptr: ^RadixTrie,
+	key:     string,
+	val:     StoreValue,
+	prefix:  string,
+	expiry:  i64,
+	version: u64,
+	subptr:  ^RadixTrie,
 }
 
 init_store :: proc() -> ^Storage {
@@ -85,10 +86,13 @@ is_blocked :: proc(s: ^Storage, fd: i64) -> bool {
 }
 
 init_ts :: #force_inline proc(s: ^Storage, client: net.TCP_Socket) {
-	ts := new(Transaction)
+	ts := s.transactions[cast(i64)client]
+	if ts == nil {
+		ts = new(Transaction)
+		s.transactions[cast(i64)client] = ts
+	}
 	ts.state = .Active
 	ts.queued = make([dynamic]resp.Value)
-	s.transactions[cast(i64)client] = ts
 }
 
 insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
@@ -107,6 +111,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 			new_item.prefix = key[pos:]
 			new_item.val = val
 			new_item.expiry = expiry
+			new_item.version = 1
 			new_item.subptr = new(RadixTrie)
 			new_item.subptr.children = make(map[byte]^Item)
 			curr.children[key[pos]] = new_item
@@ -128,6 +133,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 				item.key = key
 				item.val = val
 				item.expiry = expiry
+				item.version += 1
 				return true
 			}
 			pos += len(prefix)
@@ -143,6 +149,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 			exist_item.key = item.key
 			exist_item.val = item.val
 			exist_item.expiry = item.expiry
+			exist_item.version = item.version
 			exist_item.subptr = item.subptr
 			mid.children[old_suffix[0]] = exist_item
 
@@ -151,6 +158,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 			item.key = ""
 			item.val = ""
 			item.expiry = 0
+			item.version = 0
 
 			new_suffix := key[pos + common:]
 			if len(new_suffix) > 0 {
@@ -159,6 +167,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 				new_item.prefix = new_suffix
 				new_item.val = val
 				new_item.expiry = expiry
+				new_item.version = 1
 				new_item.subptr = new(RadixTrie)
 				new_item.subptr.children = make(map[byte]^Item)
 				mid.children[new_suffix[0]] = new_item
@@ -166,6 +175,7 @@ insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {
 				item.key = key
 				item.val = val
 				item.expiry = expiry
+				item.version = 1
 			}
 			return true
 		}
@@ -201,6 +211,36 @@ get :: proc(root: ^RadixTrie, key: string) -> Maybe(^StoreValue) {
 					}
 				}
 				return &item.val
+			}
+			curr = item.subptr
+			pos += len(prefix)
+		} else {
+			return nil
+		}
+	}
+	return nil
+}
+
+get_version :: proc(root: ^RadixTrie, key: string) -> Maybe(u64) {
+	curr := root
+	pos := 0
+	for pos < len(key) {
+		item, ok := curr.children[key[pos]]
+		if !ok {
+			return nil
+		}
+		prefix := item.prefix
+		if pos + len(prefix) <= len(key) && key[pos:pos + len(prefix)] == prefix {
+			if pos + len(prefix) == len(key) {
+				if item.key != "" && item.expiry != 0 {
+					if time.time_to_unix_nano(time.now()) / 1_000_000 >= item.expiry {
+						return nil
+					}
+				}
+				if item.key == "" {
+					return nil
+				}
+				return item.version
 			}
 			curr = item.subptr
 			pos += len(prefix)

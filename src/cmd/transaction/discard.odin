@@ -17,6 +17,7 @@ discard :: proc(
 	}
 
 	clear(&client_tx.queued)
+	clear(&client_tx.lock)
 
 	client_tx.state = .Inactive
 

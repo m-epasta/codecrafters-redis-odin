@@ -19,6 +19,23 @@ exec :: proc(
 
 	client_tx.state = .Running
 
+	for lock in client_tx.lock {
+		ver := store.get_version(&s.trie, lock.key)
+		current_ver: u64 = 0
+		if ver != nil {
+			current_ver = ver.?
+		}
+		if current_ver != lock.version {
+			for &v in client_tx.queued {
+				resp.free_value(&v)
+			}
+			clear(&client_tx.queued)
+			clear(&client_tx.lock)
+			client_tx.state = .Inactive
+			return resp.NullArray()
+		}
+	}
+
 	n := len(client_tx.queued)
 	if n == 0 {
 		return resp.ArrayEmpty()
@@ -41,6 +58,7 @@ exec :: proc(
 		resp.free_value(&v)
 	}
 	clear(&client_tx.queued)
+	clear(&client_tx.lock)
 	client_tx.state = .Inactive
 
 	return result
