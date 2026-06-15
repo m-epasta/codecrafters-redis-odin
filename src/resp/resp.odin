@@ -1,8 +1,8 @@
 package resp
 
 import "core:bytes"
-import "core:fmt"
 import "core:strconv"
+import "core:strings"
 
 ValueType :: enum {
 	simple_string,
@@ -226,4 +226,30 @@ ArrayEmpty :: proc() -> []u8 {
 NullArray :: proc() -> []u8 {
 	arr := "*-1\r\n"
 	return transmute([]u8)arr
+}
+
+clone_value :: proc(v: ^Value) -> Value {
+	result: Value
+	result.typ = v.typ
+	result.num = v.num
+	if v.str != "" {
+		result.str = strings.clone(v.str)
+	}
+	if len(v.items) > 0 {
+		result.items = make([dynamic]Value)
+		for &item in v.items {
+			append(&result.items, clone_value(&item))
+		}
+	}
+	return result
+}
+
+free_value :: proc(v: ^Value) {
+	if v.str != "" {
+		delete(v.str)
+	}
+	for &item in v.items {
+		free_value(&item)
+	}
+	delete(v.items)
 }

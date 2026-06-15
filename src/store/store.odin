@@ -1,5 +1,7 @@
 package store
 
+import "../resp"
+import "core:net"
 import "core:time"
 
 StoreValue :: union {
@@ -16,10 +18,16 @@ BlockedClient :: struct {
 	deadline: i64,
 }
 
+Transaction :: struct {
+	active: bool,
+	queued: [dynamic]resp.Value,
+}
+
 // Radix KV storage
 Storage :: struct {
 	trie:            RadixTrie,
 	blocked_clients: [dynamic]BlockedClient,
+	transactions:    map[i64]^Transaction,
 }
 
 RadixTrie :: struct {
@@ -40,6 +48,7 @@ init_store :: proc() -> ^Storage {
 	trie.children = make(map[byte]^Item)
 	store.trie = trie^
 	store.blocked_clients = make([dynamic]BlockedClient)
+	store.transactions = make(map[i64]^Transaction)
 	return store
 }
 
@@ -65,6 +74,13 @@ is_blocked :: proc(s: ^Storage, fd: i64) -> bool {
 		}
 	}
 	return false
+}
+
+init_ts :: #force_inline proc(s: ^Storage, client: net.TCP_Socket) {
+	ts := new(Transaction)
+	ts.active = true
+	ts.queued = make([dynamic]resp.Value)
+	s.transactions[cast(i64)client] = ts
 }
 
 insert :: proc(s: ^Storage, key: string, val: StoreValue, expiry: i64) -> bool {

@@ -36,15 +36,26 @@ commands := map[string]RunProc {
 	"xrange" = stream.xrange,
 	"xread"  = stream.xread,
 	"incr"   = transaction.incr,
+	"multi"  = transaction.multi,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
 	parsed, _ := resp.parse(data)
+	client_fd := cast(i64)client
+	client_tx, has_tx := s.transactions[client_fd]
+
+	if has_tx && client_tx.active {
+		append(&client_tx.queued, resp.clone_value(&parsed))
+		net.send_tcp(client, resp.Simple("QUEUED"))
+		return
+	}
+
 	if response, ok := match_cmd(s, &parsed, client, epfd).?; ok {
 		net.send_tcp(client, transmute([]u8)response)
 		return
 	}
-	if !store.is_blocked(s, cast(i64)client) {
+
+	if !store.is_blocked(s, client_fd) {
 		response := "-ERR INTERNAL\r\n"
 		net.send_tcp(client, transmute([]u8)response)
 	}
