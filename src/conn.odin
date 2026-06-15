@@ -4,8 +4,8 @@ import "core:fmt"
 import "core:net"
 import "core:sys/linux"
 
-listen :: proc() -> net.TCP_Socket {
-	socket, err := net.listen_tcp(net.Endpoint{port = 6379, address = net.IP4_Loopback})
+listen :: proc(port: int) -> net.TCP_Socket {
+	socket, err := net.listen_tcp(net.Endpoint{port = port, address = net.IP4_Loopback})
 	if err != nil {
 		fmt.panicf("%s", err)
 	}
