@@ -12,6 +12,7 @@ BlockedClient :: struct {
 	fd:       i64,
 	epfd:     i64,
 	keys:     [dynamic]string,
+	ids:      [dynamic]string,
 	deadline: i64,
 }
 
@@ -42,8 +43,8 @@ init_store :: proc() -> ^Storage {
 	return store
 }
 
-block_client :: proc(s: ^Storage, fd: i64, epfd: i64, keys: [dynamic]string, deadline: i64) {
-	append(&s.blocked_clients, BlockedClient{fd, epfd, keys, deadline})
+block_client :: proc(s: ^Storage, fd: i64, epfd: i64, keys: [dynamic]string, ids: [dynamic]string, deadline: i64) {
+	append(&s.blocked_clients, BlockedClient{fd, epfd, keys, ids, deadline})
 }
 
 unblock_client :: proc(s: ^Storage, idx: int) {

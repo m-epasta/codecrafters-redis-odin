@@ -3,33 +3,32 @@ package cmd
 import "../resp"
 import "../store"
 import "core:net"
+import "core:strconv"
 import "core:strings"
 import "core:sys/linux"
+import "core:time"
 
 xread :: proc(
 	s: ^store.Storage,
 	parsed: ^resp.Value,
-	_: net.TCP_Socket,
-	_: linux.Fd,
+	client: net.TCP_Socket,
+	epfd: linux.Fd,
 ) -> Maybe([]u8) {
-	switch len(parsed.items) {
-	case 4:
-		it := strings.to_lower(parsed.items[1].str)
-		if it == "streams" {
-			return read_start_ex(s, parsed)
-		}
-		return resp.Error("EXPECTED STREAMS KEYWORD AFTER COMMAND")
-	case 5 ..= max(int):
-		it := strings.to_lower(parsed.items[1].str)
-		if it == "streams" {
-			return read_multiple(s, parsed)
-		}
-		return resp.Error("EXPECTED XREAD KEYWORD AFTER COMMAND")
-	case:
+	if len(parsed.items) < 4 {
 		return resp.Error("UNSUPPORTED OR INVALID COMMAND")
 	}
 
-	return nil
+	it := strings.to_lower(parsed.items[1].str)
+
+	if it == "block" {
+		return read_block(s, parsed, client, epfd)
+	}
+
+	if it == "streams" {
+		return read_multiple(s, parsed)
+	}
+
+	return read_start_ex(s, parsed)
 }
 
 read_start_ex :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
@@ -155,4 +154,107 @@ read_multiple :: proc(s: ^store.Storage, parsed: ^resp.Value) -> Maybe([]u8) {
 		return resp.NullArray()
 	}
 	return resp.EncodeArray(result_items[:])
+}
+
+read_block :: proc(
+	s: ^store.Storage,
+	parsed: ^resp.Value,
+	client: net.TCP_Socket,
+	epfd: linux.Fd,
+) -> Maybe([]u8) {
+	timeout := parsed.items[2].str
+	if timeout == "" {
+		return nil
+	}
+
+	ftimeout, fok := strconv.parse_f64(timeout)
+	if !fok {
+		return resp.Error("INVALID TIMEOUT")
+	}
+
+	split := 4
+	for ; split < len(parsed.items); split += 1 {
+		id := store.entry_id_parse(parsed.items[split].str)
+		if id != nil {
+			break
+		}
+	}
+
+	key_count := split - 4
+	if key_count == 0 {
+		return resp.Error("NO KEYS SPECIFIED")
+	}
+
+	result_items := make([dynamic][]u8)
+	defer delete(result_items)
+
+	for j := 0; j < key_count; j += 1 {
+		key := parsed.items[4 + j].str
+		id_str := parsed.items[split + j].str
+
+		val := store.get(&s.trie, key)
+		if val == nil {
+			continue
+		}
+
+		stream: ^store.Stream
+		#partial switch &v in val.? {
+		case store.Stream:
+			stream = &v
+		case:
+			continue
+		}
+
+		id, ok := store.entry_id_parse(id_str).?
+		if !ok {
+			continue
+		}
+
+		entries := store.stream_collect_range(stream.entries, id, nil)
+
+		entry_items := make([dynamic][]u8)
+
+		for entry in entries {
+			if entry.id.timestamp == id.timestamp && entry.id.seq == id.seq {
+				continue
+			}
+			eid_str := store.entry_id_to_string(entry.id)
+			id_enc := resp.Bulk(eid_str)
+			delete(eid_str)
+			fields_enc := resp.ConcreteArray(entry.fields)
+			append(&entry_items, resp.EncodeArray([][]u8{id_enc, fields_enc}))
+		}
+
+		delete(entries)
+
+		if len(entry_items) > 0 {
+			key_enc := resp.Bulk(key)
+			entries_enc := resp.EncodeArray(entry_items[:])
+			stream_enc := resp.EncodeArray([][]u8{key_enc, entries_enc})
+			append(&result_items, stream_enc)
+		}
+		delete(entry_items)
+	}
+
+	if len(result_items) > 0 {
+		return resp.EncodeArray(result_items[:])
+	}
+
+	now_ms := time.time_to_unix_nano(time.now()) / 1_000_000
+	deadline: i64 = 0
+	if ftimeout > 0 {
+		deadline = now_ms + i64(ftimeout)
+	}
+
+	keys := make([dynamic]string)
+	ids := make([dynamic]string)
+	for j := 0; j < key_count; j += 1 {
+		append(&keys, strings.clone(parsed.items[4 + j].str))
+		append(&ids, strings.clone(parsed.items[split + j].str))
+	}
+
+	store.block_client(s, cast(i64)client, cast(i64)epfd, keys, ids, deadline)
+	linux.epoll_ctl(epfd, .DEL, linux.Fd(client), nil)
+
+	return nil
 }

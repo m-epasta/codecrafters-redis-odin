@@ -55,7 +55,7 @@ blpop :: proc(
 		append(&keys, strings.clone(parsed.items[i].str))
 	}
 
-	store.block_client(s, cast(i64)client, cast(i64)epfd, keys, deadline)
+	store.block_client(s, cast(i64)client, cast(i64)epfd, keys, nil, deadline)
 	linux.epoll_ctl(epfd, .DEL, linux.Fd(client), nil)
 
 	return nil
