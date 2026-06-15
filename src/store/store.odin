@@ -25,6 +25,10 @@ Transaction :: struct {
 		Inactive,
 	},
 	queued: [dynamic]resp.Value,
+	lock:   [dynamic]struct {
+		key:   string,
+		value: ^StoreValue,
+	},
 }
 
 // Radix KV storage

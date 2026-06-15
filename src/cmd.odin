@@ -4,6 +4,7 @@ package odis
 
 import "cmd"
 import "cmd/list"
+import "cmd/locking"
 import "cmd/stream"
 import "cmd/transaction"
 import "core:fmt"
@@ -33,6 +34,7 @@ commands := map[string]dispatch.RunProc {
 	"multi"   = transaction.multi,
 	"exec"    = transaction.exec,
 	"discard" = transaction.discard,
+	"watch"   = locking.watch,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
