@@ -26,7 +26,7 @@ watch :: proc(
 	client_tx := s.transactions[cast(i64)client]
 
 	if client_tx != nil && client_tx.state == .Active {
-		return resp.Error("inside multi")
+		return resp.Error("WATCH inside MULTI is not allowed")
 	}
 
 	val := store.get(&s.trie, key)
