@@ -29,21 +29,21 @@ watch :: proc(
 		return resp.Error("WATCH inside MULTI is not allowed")
 	}
 
-	val := store.get(&s.trie, key)
-	if val == nil {
-		return resp.Error("TRIED TO WATCH ON NON EXISTENT KEY")
-	}
-
-	if client_tx == nil {
-		client_tx = new(store.Transaction)
-		client_tx.state = .Inactive
-		s.transactions[cast(i64)client] = client_tx
-	}
-
-	append(&client_tx.lock, (struct {
-			key:   string,
-			value: ^store.StoreValue,
-		}){key, val.?})
+	// val := store.get(&s.trie, key)
+	// if val == nil {
+	// 	return resp.Error("TRIED TO WATCH ON NON EXISTENT KEY")
+	// }
+	//
+	// if client_tx == nil {
+	// 	client_tx = new(store.Transaction)
+	// 	client_tx.state = .Inactive
+	// 	s.transactions[cast(i64)client] = client_tx
+	// }
+	//
+	// append(&client_tx.lock, (struct {
+	// 		key:   string,
+	// 		value: ^store.StoreValue,
+	// 	}){key, val.?})
 
 	return resp.Ok()
 }
