@@ -4,19 +4,34 @@ import "../resp/"
 import "core:fmt"
 import "core:strconv"
 
+Type :: enum {
+	I64,
+}
+
 Op :: enum {
 	Add,
 }
 
-apply :: proc(s: ^Storage, key: string, op: Op, $T: typeid) -> Maybe([]u8) {
+apply :: proc(s: ^Storage, key: string, op: Op, typ: Type) -> Maybe([]u8) {
 	ptr, ok := get(&s.trie, key).?
-	if !ok {return nil}
+	if !ok {return fallback(s, key, op, typ)}
 
 	#partial switch v in ptr {
 	case string:
-		when T == i64 {
+		#partial switch typ {
+		case .I64:
 			return apply_i64(s, key, ptr, v, op)
 		}
+	}
+
+	return nil
+}
+
+fallback :: proc(s: ^Storage, key: string, op: Op, typ: Type) -> Maybe([]u8) {
+	#partial switch typ {
+	case .I64:
+		insert(s, key, "0", 0)
+		return apply(s, key, op, typ)
 	}
 
 	return nil

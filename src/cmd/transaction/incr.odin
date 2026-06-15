@@ -21,5 +21,5 @@ incr :: proc(
 		return nil
 	}
 
-	return store.apply(s, key, .Add, i64)
+	return store.apply(s, key, .Add, .I64)
 }
