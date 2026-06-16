@@ -9,7 +9,8 @@ import "store"
 
 MAX_EVENTS :: 64
 
-run :: proc(listener: net.TCP_Socket, s: ^store.Storage) {
+run :: proc(listener: net.TCP_Socket, s: ^store.Storage, role: store.Role) {
+	s.role = role
 	listener_fd := linux.Fd(listener)
 
 	epfd, err := linux.epoll_create1({})

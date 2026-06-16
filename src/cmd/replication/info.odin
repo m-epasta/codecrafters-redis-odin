@@ -8,7 +8,7 @@ import "core:strings"
 import "core:sys/linux"
 
 info :: proc(
-	_: ^store.Storage,
+	s: ^store.Storage,
 	parsed: ^resp.Value,
 	client: net.TCP_Socket,
 	epfd: linux.Fd,
@@ -16,14 +16,21 @@ info :: proc(
 	switch len(parsed.items) {
 	case 2:
 		if strings.to_lower(parsed.items[1].str) == "replication" {
-			return ireplication()
+			return ireplication(s)
 		}
 	}
 
 	return resp.Ok()
 }
 
-ireplication :: proc() -> Maybe([]u8) {
-	info := fmt.aprintf("# Replication\r\nrole:master\r\n")
+ireplication :: proc(s: ^store.Storage) -> Maybe([]u8) {
+	role_str := "slave"
+	#partial switch r in s.role {
+	case store.Master:
+		role_str = "master"
+	case store.Slave:
+		role_str = "slave"
+	}
+	info := fmt.aprintf("# Replication\r\nrole:%s\r\n", role_str)
 	return resp.Bulk(info)
 }

@@ -31,11 +31,20 @@ Transaction :: struct {
 	},
 }
 
+Master :: struct {}
+Slave :: struct {}
+
+Role :: union {
+	Master,
+	Slave,
+}
+
 // Radix KV storage
 Storage :: struct {
 	trie:            RadixTrie,
 	blocked_clients: [dynamic]BlockedClient,
 	transactions:    map[i64]^Transaction,
+	role:            Role,
 }
 
 RadixTrie :: struct {
