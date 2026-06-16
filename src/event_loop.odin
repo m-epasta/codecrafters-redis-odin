@@ -10,7 +10,14 @@ import "store"
 MAX_EVENTS :: 64
 
 run :: proc(listener: net.TCP_Socket, s: ^store.Storage, role: store.Role) {
-	s.role = role
+	switch &typ in role {
+	case store.Master:
+		typ.replid = gen_replid()
+		typ.repl_offset = 0
+		s.role = typ
+	case store.Slave:
+		s.role = typ
+	}
 	listener_fd := linux.Fd(listener)
 
 	epfd, err := linux.epoll_create1({})

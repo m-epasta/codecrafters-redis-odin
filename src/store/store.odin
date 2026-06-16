@@ -31,7 +31,10 @@ Transaction :: struct {
 	},
 }
 
-Master :: struct {}
+Master :: struct {
+	replid:      string,
+	repl_offset: u32,
+}
 Slave :: struct {}
 
 Role :: union {

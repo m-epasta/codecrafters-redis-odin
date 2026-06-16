@@ -25,12 +25,20 @@ info :: proc(
 
 ireplication :: proc(s: ^store.Storage) -> Maybe([]u8) {
 	role_str := "slave"
+	info := "# Replication\r\n"
 	#partial switch r in s.role {
 	case store.Master:
 		role_str = "master"
+		info = fmt.aprintf(
+			"%srole:%s\r\nmaster_replid:%s\r\nmaster_repl_offset:%d\r\n",
+			info,
+			role_str,
+			r.replid,
+			r.repl_offset,
+		)
 	case store.Slave:
 		role_str = "slave"
+		info = fmt.aprintf("%srole:%s\r\n", info, role_str)
 	}
-	info := fmt.aprintf("# Replication\r\nrole:%s\r\n", role_str)
 	return resp.Bulk(info)
 }
