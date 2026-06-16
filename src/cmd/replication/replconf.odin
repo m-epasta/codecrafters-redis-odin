@@ -7,10 +7,10 @@ import "../../store"
 import "core:sys/linux"
 
 replconf :: proc(
-	s: ^store.Storage,
-	parsed: ^resp.Value,
-	client: net.TCP_Socket,
-	epfd: linux.Fd,
+	_: ^store.Storage,
+	_: ^resp.Value,
+	_: net.TCP_Socket,
+	_: linux.Fd,
 ) -> Maybe([]u8) {
 	return resp.Ok()
 }
