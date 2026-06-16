@@ -35,7 +35,13 @@ Master :: struct {
 	replid:      string,
 	repl_offset: u32,
 }
-Slave :: struct {}
+Slave :: struct {
+	conn:        net.TCP_Socket,
+	master_host: string,
+	master_port: int,
+	replid:      string,
+	repl_offset: int,
+}
 
 Role :: union {
 	Master,

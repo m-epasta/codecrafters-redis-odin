@@ -33,6 +33,15 @@ run :: proc(listener: net.TCP_Socket, s: ^store.Storage, role: store.Role) {
 	}
 	linux.epoll_ctl(epfd, .ADD, listener_fd, &event)
 
+	if slave, ok := s.role.(store.Slave); ok {
+		master_fd := linux.Fd(slave.conn)
+		master_event := linux.EPoll_Event {
+			events = {.IN},
+			data = {fd = master_fd},
+		}
+		linux.epoll_ctl(epfd, .ADD, master_fd, &master_event)
+	}
+
 	events: [MAX_EVENTS]linux.EPoll_Event
 	last_expiry := time.time_to_unix(time.now())
 	for {
