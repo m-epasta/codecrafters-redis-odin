@@ -38,6 +38,7 @@ commands := map[string]dispatch.RunProc {
 	"watch"   = locking.watch,
 	"unwatch" = locking.unwatch,
 	"info"    = replication.info,
+	"replconf" = replication.replconf,
 }
 
 handle_command :: proc(client: net.TCP_Socket, data: []u8, s: ^store.Storage, epfd: linux.Fd) {
